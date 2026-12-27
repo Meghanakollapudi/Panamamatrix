@@ -1,0 +1,1002 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PanamaMatrix Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #101827;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #172438;
+            padding: 22px 35px;
+            border-bottom: 1px solid #34445a;
+        }
+
+        header h1 {
+            color: #55c7ed;
+            font-size: 26px;
+        }
+
+        header p {
+            color: #a9b7c9;
+            margin-top: 7px;
+        }
+
+        .container {
+            padding: 35px;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .welcome {
+            margin-bottom: 30px;
+        }
+
+        .welcome h2 {
+            font-size: 25px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: #a9b7c9;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .memory-cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .card {
+            background: #1b2a40;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #34445a;
+            min-width: 0;
+        }
+
+        .card h3 {
+            color: #a9b7c9;
+            font-size: 15px;
+            margin-bottom: 15px;
+        }
+
+        .card p {
+            font-size: 22px;
+            font-weight: bold;
+            color: #55c7ed;
+            overflow-wrap: anywhere;
+        }
+
+        .panel {
+            background: #1b2a40;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #34445a;
+            margin-bottom: 25px;
+        }
+
+        .panel h2 {
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #c5d2e1;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 7px;
+            border: 1px solid #43536b;
+            background: #101827;
+            color: white;
+        }
+
+        button {
+            background: #159bd0;
+            color: white;
+            padding: 13px 25px;
+            border: none;
+            border-radius: 7px;
+            margin-top: 22px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #087eae;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #apiMessage,
+        #benchmarkStatus,
+        #memoryStatus {
+            color: #55c7ed;
+            margin-top: 15px;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+        }
+
+        .info-text {
+            color: #a9b7c9;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        footer {
+            text-align: center;
+            color: #8798ad;
+            padding: 25px;
+        }
+
+        @media (max-width: 700px) {
+            .cards,
+            .form-grid,
+            .memory-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>PanamaMatrix</h1>
+    <p>Off-Heap Quantitative Pricing Engine</p>
+</header>
+
+<div class="container">
+
+    <!-- WELCOME SECTION -->
+
+    <section class="welcome">
+        <h2>Welcome to PanamaMatrix Dashboard</h2>
+        <p>Quantitative Pricing and Performance Analytics</p>
+    </section>
+
+
+    <!-- DASHBOARD CARDS -->
+
+    <section class="cards">
+
+        <div class="card">
+            <h3>Pricing Engine</h3>
+            <p>Black-Scholes</p>
+        </div>
+
+        <div class="card">
+            <h3>Memory Processing</h3>
+            <p>Heap / Off-Heap</p>
+        </div>
+
+        <div class="card">
+            <h3>Backend Status</h3>
+            <p id="backendStatus">Checking...</p>
+        </div>
+
+    </section>
+
+
+    <!-- OPTION PRICING CALCULATOR -->
+
+    <section class="panel">
+
+        <h2>Option Pricing Calculator</h2>
+
+        <div class="form-grid">
+
+            <div>
+                <label>Stock Price</label>
+                <input type="number" id="stockPrice"
+                       placeholder="Example: 100"
+                       min="0" step="any">
+            </div>
+
+            <div>
+                <label>Strike Price</label>
+                <input type="number" id="strikePrice"
+                       placeholder="Example: 105"
+                       min="0" step="any">
+            </div>
+
+            <div>
+                <label>Time to Expiration (Years)</label>
+                <input type="number" id="time"
+                       placeholder="Example: 1"
+                       min="0" step="any">
+            </div>
+
+            <div>
+                <label>Risk-Free Interest Rate (%)</label>
+                <input type="number" id="rate"
+                       placeholder="Example: 5"
+                       step="any">
+            </div>
+
+            <div>
+                <label>Volatility (%)</label>
+                <input type="number" id="volatility"
+                       placeholder="Example: 20"
+                       min="0" step="any">
+            </div>
+
+            <div>
+                <label>Option Type</label>
+                <select id="optionType">
+                    <option value="CALL">Call Option</option>
+                    <option value="PUT">Put Option</option>
+                </select>
+            </div>
+
+        </div>
+
+        <button id="calculateButton" onclick="calculatePrice()">
+            Calculate Price
+        </button>
+
+        <p id="apiMessage">
+            Enter values to calculate option price.
+        </p>
+
+    </section>
+
+
+    <!-- HEAP VS OFF-HEAP BENCHMARK -->
+
+    <section class="panel">
+
+        <h2>Heap vs Off-Heap Benchmark</h2>
+
+        <p class="info-text">
+            Compare Java Heap and Native Off-Heap memory processing.
+        </p>
+
+        <label>Number of Iterations</label>
+
+        <input type="number" id="iterations"
+               value="100000"
+               min="1" max="5000000">
+
+        <button id="benchmarkButton" onclick="compareEngines()">
+            Run Performance Comparison
+        </button>
+
+        <p id="benchmarkStatus">Ready to benchmark.</p>
+
+        <div class="cards" style="margin-top:25px;">
+
+            <div class="card">
+                <h3>Heap Average Execution Time</h3>
+                <p id="heapTime">-- ms</p>
+            </div>
+
+            <div class="card">
+                <h3>Off-Heap Average Execution Time</h3>
+                <p id="offHeapTime">-- ms</p>
+            </div>
+
+            <div class="card">
+                <h3>Comparison Result</h3>
+                <p id="winner">Waiting...</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- PERFORMANCE CHART -->
+
+    <section class="panel">
+
+        <h2>Performance Analytics</h2>
+
+        <p class="info-text">
+            Visual comparison of average Heap and Off-Heap execution time.
+        </p>
+
+        <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+        </div>
+
+    </section>
+
+
+    <!-- NEW MEMORY ANALYTICS SECTION -->
+
+    <section class="panel">
+
+        <h2>Memory Allocation Analytics</h2>
+
+        <p class="info-text">
+            Analyze the requested memory capacity of Java Heap
+            and Native Off-Heap processing.
+        </p>
+
+        <label>Number of Iterations</label>
+
+        <input type="number"
+               id="memoryIterations"
+               value="100000"
+               min="1"
+               max="5000000">
+
+        <button id="memoryButton" onclick="loadMemoryAnalytics()">
+            Analyze Memory Allocation
+        </button>
+
+        <p id="memoryStatus">
+            Ready to analyze memory.
+        </p>
+
+        <div class="memory-cards">
+
+            <div class="card">
+                <h3>Heap Array Allocation</h3>
+                <p id="heapMemory">-- KB</p>
+            </div>
+
+            <div class="card">
+                <h3>Off-Heap Native Allocation</h3>
+                <p id="offHeapNative">-- KB</p>
+            </div>
+
+            <div class="card">
+                <h3>Off-Heap Result Array</h3>
+                <p id="offHeapResult">-- KB</p>
+            </div>
+
+            <div class="card">
+                <h3>Off-Heap Total Requested</h3>
+                <p id="offHeapTotal">-- KB</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- MEMORY ANALYTICS CHART -->
+
+    <section class="panel">
+
+        <h2>Memory Usage Comparison</h2>
+
+        <p class="info-text">
+            Comparison of requested Heap and Off-Heap data capacities.
+            Values are displayed in KB.
+        </p>
+
+        <div class="chart-container">
+            <canvas id="memoryChart"></canvas>
+        </div>
+
+    </section>
+
+</div>
+
+
+<footer>
+    PanamaMatrix | Java Full Stack Project
+</footer>
+
+
+<script>
+
+    // =====================================
+    // 1. CHECK BACKEND CONNECTION
+    // =====================================
+
+    async function checkBackend() {
+
+        const status =
+            document.getElementById("backendStatus");
+
+        try {
+
+            const response = await fetch("/api/home");
+
+            if (!response.ok) {
+                throw new Error("Backend error");
+            }
+
+            await response.text();
+
+            status.innerText = "Connected";
+
+        } catch (error) {
+
+            status.innerText = "Disconnected";
+
+            console.error(error);
+        }
+    }
+
+
+    // =====================================
+    // 2. BLACK-SCHOLES PRICING
+    // =====================================
+
+    async function calculatePrice() {
+
+        const stockPrice =
+            document.getElementById("stockPrice").value;
+
+        const strikePrice =
+            document.getElementById("strikePrice").value;
+
+        const time =
+            document.getElementById("time").value;
+
+        const rate =
+            document.getElementById("rate").value;
+
+        const volatility =
+            document.getElementById("volatility").value;
+
+        const optionType =
+            document.getElementById("optionType").value;
+
+        const message =
+            document.getElementById("apiMessage");
+
+        const button =
+            document.getElementById("calculateButton");
+
+        if (
+            stockPrice === "" ||
+            strikePrice === "" ||
+            time === "" ||
+            rate === "" ||
+            volatility === ""
+        ) {
+
+            message.innerText = "Please enter all values.";
+
+            return;
+        }
+
+        if (
+            Number(stockPrice) <= 0 ||
+            Number(strikePrice) <= 0 ||
+            Number(time) <= 0 ||
+            Number(volatility) <= 0
+        ) {
+
+            message.innerText =
+                "Stock price, strike price, time and volatility must be positive.";
+
+            return;
+        }
+
+        try {
+
+            button.disabled = true;
+
+            message.innerText = "Calculating...";
+
+            const params = new URLSearchParams({
+
+                stockPrice: stockPrice,
+                strikePrice: strikePrice,
+                time: time,
+                rate: Number(rate) / 100,
+                volatility: Number(volatility) / 100,
+                optionType: optionType
+
+            });
+
+            const response = await fetch(
+                `/api/pricing/calculate?${params.toString()}`
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Pricing calculation failed. HTTP " +
+                    response.status
+                );
+            }
+
+            const result = await response.json();
+
+            message.innerText =
+                `${result.optionType} Option Price: $${Number(result.optionPrice).toFixed(2)}`;
+
+        } catch (error) {
+
+            message.innerText = error.message;
+
+        } finally {
+
+            button.disabled = false;
+        }
+    }
+
+
+    // =====================================
+    // 3. PERFORMANCE CHART
+    // =====================================
+
+    let performanceChart = null;
+
+    function createPerformanceChart(heapTime, offHeapTime) {
+
+        const ctx =
+            document.getElementById("performanceChart");
+
+        if (performanceChart !== null) {
+            performanceChart.destroy();
+        }
+
+        performanceChart = new Chart(ctx, {
+
+            type: "bar",
+
+            data: {
+
+                labels: ["Heap Memory", "Off-Heap Memory"],
+
+                datasets: [{
+
+                    label: "Average Execution Time (ms)",
+
+                    data: [heapTime, offHeapTime],
+
+                    backgroundColor: [
+                        "#159bd0",
+                        "#16a085"
+                    ],
+
+                    borderRadius: 6
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        labels: {
+                            color: "white"
+                        }
+                    }
+
+                },
+
+                scales: {
+
+                    x: {
+                        ticks: {
+                            color: "white"
+                        },
+                        grid: {
+                            color: "#34445a"
+                        }
+                    },
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        title: {
+                            display: true,
+                            text: "Milliseconds",
+                            color: "white"
+                        },
+
+                        ticks: {
+                            color: "white"
+                        },
+
+                        grid: {
+                            color: "#34445a"
+                        }
+                    }
+
+                }
+
+            }
+
+        });
+    }
+
+
+    // =====================================
+    // 4. HEAP VS OFF-HEAP COMPARISON
+    // =====================================
+
+    async function compareEngines() {
+
+        const iterations =
+            document.getElementById("iterations").value;
+
+        const status =
+            document.getElementById("benchmarkStatus");
+
+        const button =
+            document.getElementById("benchmarkButton");
+
+        const heapDisplay =
+            document.getElementById("heapTime");
+
+        const offHeapDisplay =
+            document.getElementById("offHeapTime");
+
+        const winnerDisplay =
+            document.getElementById("winner");
+
+        if (
+            iterations === "" ||
+            !Number.isInteger(Number(iterations)) ||
+            Number(iterations) < 1 ||
+            Number(iterations) > 5000000
+        ) {
+
+            status.innerText =
+                "Enter a whole number between 1 and 5000000.";
+
+            return;
+        }
+
+        try {
+
+            button.disabled = true;
+
+            status.innerText =
+                "Running benchmark. Please wait...";
+
+            heapDisplay.innerText = "Testing...";
+            offHeapDisplay.innerText = "Testing...";
+            winnerDisplay.innerText = "Calculating...";
+
+            const response = await fetch(
+                `/api/benchmark/compare?iterations=${iterations}`
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Comparison API failed. HTTP " +
+                    response.status
+                );
+            }
+
+            const data = await response.json();
+
+            const heapTime =
+                Number(data.heapAverageMs);
+
+            const offHeapTime =
+                Number(data.offHeapAverageMs);
+
+            if (
+                !Number.isFinite(heapTime) ||
+                !Number.isFinite(offHeapTime)
+            ) {
+                throw new Error("Invalid benchmark results.");
+            }
+
+            heapDisplay.innerText =
+                heapTime.toFixed(4) + " ms";
+
+            offHeapDisplay.innerText =
+                offHeapTime.toFixed(4) + " ms";
+
+            let winnerText;
+
+            if (data.winner === "HEAP") {
+
+                winnerText = "Heap is faster";
+
+            } else if (data.winner === "OFF_HEAP") {
+
+                winnerText = "Off-Heap is faster";
+
+            } else {
+
+                winnerText = "Similar performance";
+            }
+
+            winnerDisplay.innerText = winnerText;
+
+            createPerformanceChart(heapTime, offHeapTime);
+
+            status.innerText =
+                `Benchmark completed! Iterations: ${data.iterations}, Test runs: ${data.testRuns}`;
+
+        } catch (error) {
+
+            status.innerText =
+                "Benchmark failed: " + error.message;
+
+            console.error(error);
+
+        } finally {
+
+            button.disabled = false;
+        }
+    }
+
+
+    // =====================================
+    // 5. MEMORY ANALYTICS CHART
+    // =====================================
+
+    let memoryChart = null;
+
+    function createMemoryChart(
+        heapKB,
+        offHeapNativeKB,
+        offHeapResultKB,
+        offHeapTotalKB
+    ) {
+
+        const ctx =
+            document.getElementById("memoryChart");
+
+        if (memoryChart !== null) {
+            memoryChart.destroy();
+        }
+
+        memoryChart = new Chart(ctx, {
+
+            type: "bar",
+
+            data: {
+
+                labels: [
+                    "Heap Array",
+                    "Off-Heap Native",
+                    "Off-Heap Result Array",
+                    "Off-Heap Total Requested"
+                ],
+
+                datasets: [{
+
+                    label: "Requested Memory (KB)",
+
+                    data: [
+                        heapKB,
+                        offHeapNativeKB,
+                        offHeapResultKB,
+                        offHeapTotalKB
+                    ],
+
+                    backgroundColor: [
+                        "#159bd0",
+                        "#16a085",
+                        "#e67e22",
+                        "#9b59b6"
+                    ],
+
+                    borderRadius: 6
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        labels: {
+                            color: "white"
+                        }
+                    }
+
+                },
+
+                scales: {
+
+                    x: {
+
+                        ticks: {
+                            color: "white"
+                        },
+
+                        grid: {
+                            color: "#34445a"
+                        }
+
+                    },
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        title: {
+                            display: true,
+                            text: "Memory (KB)",
+                            color: "white"
+                        },
+
+                        ticks: {
+                            color: "white"
+                        },
+
+                        grid: {
+                            color: "#34445a"
+                        }
+
+                    }
+
+                }
+
+            }
+
+        });
+    }
+
+
+    // =====================================
+    // 6. LOAD MEMORY ANALYTICS API
+    // =====================================
+
+    async function loadMemoryAnalytics() {
+
+        const iterations =
+            document.getElementById("memoryIterations").value;
+
+        const button =
+            document.getElementById("memoryButton");
+
+        const status =
+            document.getElementById("memoryStatus");
+
+        if (
+            iterations === "" ||
+            !Number.isInteger(Number(iterations)) ||
+            Number(iterations) < 1 ||
+            Number(iterations) > 5000000
+        ) {
+
+            status.innerText =
+                "Enter a whole number between 1 and 5000000.";
+
+            return;
+        }
+
+        try {
+
+            button.disabled = true;
+
+            status.innerText =
+                "Analyzing memory allocation...";
+
+            const response = await fetch(
+                `/api/memory/analytics?iterations=${iterations}`
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Memory API failed. HTTP " +
+                    response.status
+                );
+            }
+
+            const data = await response.json();
+
+            // Convert bytes into KB
+
+            const heapKB =
+                data.heapArrayBytes / 1024;
+
+            const offHeapNativeKB =
+                data.offHeapNativeBytes / 1024;
+
+            const offHeapResultKB =
+                data.offHeapResultArrayBytes / 1024;
+
+            const offHeapTotalKB =
+                data.offHeapTotalRequestedBytes / 1024;
+
+            // Update memory cards
+
+            document.getElementById("heapMemory").innerText =
+                heapKB.toFixed(2) + " KB";
+
+            document.getElementById("offHeapNative").innerText =
+                offHeapNativeKB.toFixed(2) + " KB";
+
+            document.getElementById("offHeapResult").innerText =
+                offHeapResultKB.toFixed(2) + " KB";
+
+            document.getElementById("offHeapTotal").innerText =
+                offHeapTotalKB.toFixed(2) + " KB";
+
+            // Update memory chart
+
+            createMemoryChart(
+                heapKB,
+                offHeapNativeKB,
+                offHeapResultKB,
+                offHeapTotalKB
+            );
+
+            status.innerText =
+                `Memory analysis completed successfully! Iterations: ${data.iterations}`;
+
+        } catch (error) {
+
+            status.innerText =
+                "Memory analysis failed: " + error.message;
+
+            console.error(error);
+
+        } finally {
+
+            button.disabled = false;
+        }
+    }
+
+
+    // =====================================
+    // 7. START APPLICATION
+    // =====================================
+
+    checkBackend();
+
+</script>
+
+</body>
+</html>
